@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyMed Card｜我的隨身電子病歷</title>
+  <style>
+    :root{--bg:#f4f7fb;--card:#fff;--text:#172033;--muted:#64748b;--line:#dbe3ee;--primary:#2563eb;--primary-dark:#1d4ed8;--danger:#dc2626;--radius:18px}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.55}
+    button,input,select,textarea{font:inherit}
+    .app{max-width:1100px;margin:auto;padding:28px 18px 50px}
+    header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:22px}
+    h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:-.03em}
+    .subtitle{margin:4px 0 0;color:var(--muted)}
+    .lang{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+    .lang button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 11px;cursor:pointer}
+    .lang button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+    button{border:0;border-radius:11px;padding:10px 14px;cursor:pointer;font-weight:650}
+    .primary{background:var(--primary);color:#fff}.primary:hover{background:var(--primary-dark)}
+    .secondary{background:#eaf0f8;color:var(--text)}
+    .danger{background:#fee2e2;color:#991b1b}
+    .progress-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:18px}
+    .progress-top{display:flex;justify-content:space-between;margin-bottom:9px}
+    .progress{height:10px;background:#e8edf5;border-radius:99px;overflow:hidden}
+    .progress>span{display:block;height:100%;width:0;background:var(--primary);transition:width .2s}
+    form{display:grid;gap:18px}
+    section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+    section h2{font-size:20px;margin:0 0 16px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .full{grid-column:1/-1}
+    label{display:grid;gap:6px;font-weight:650}
+    label span{font-size:14px}
+    input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;color:var(--text);outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px #dbeafe}
+    textarea{min-height:92px;resize:vertical}
+    .repeat-list{display:grid;gap:12px}
+    .repeat-item{border:1px solid var(--line);border-radius:13px;padding:14px;background:#fafcff}
+    .repeat-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}
+    .repeat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .small-danger{padding:7px 10px;background:#fee2e2;color:#991b1b}
+    .add{margin-top:12px}
+    .notice{font-size:13px;color:var(--muted);background:#f8fafc;border-radius:12px;padding:12px;margin-top:18px}
+    footer{color:var(--muted);font-size:13px;text-align:center;margin-top:20px}
+    @media(max-width:700px){header{display:block}.lang{justify-content:flex-start;margin-top:12px}.grid,.repeat-grid{grid-template-columns:1fr}.full{grid-column:auto}.toolbar button{flex:1 1 140px}}
+    @media print{
+      body{background:#fff}.app{max-width:none;padding:0}header .lang,.toolbar,.progress-card,.notice,.add,.remove,footer{display:none!important}
+      section{border:0;padding:12px 0;break-inside:avoid}input,select,textarea{border:0;padding:2px 0;box-shadow:none;background:transparent}
+      .repeat-item{border:1px solid #ccc}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1 data-i18n="title">MyMed Card</h1>
+      <p class="subtitle" data-i18n="subtitle">我的隨身電子病歷</p>
+    </div>
+    <div class="lang" aria-label="Language">
+      <button class="active" data-lang="zh">繁體中文</button>
+      <button data-lang="en">English</button>
+      <button data-lang="ko">한국어</button>
+      <button data-lang="ja">日本語</button>
+      <button data-lang="vi">Tiếng Việt</button>
+    </div>
+  </header>
+
+  <p data-i18n="intro">把重要的健康資訊整理在一個清楚、漂亮、可跨國使用的單頁檔案中。你可以自行填寫、列印或交給醫療人員查看。</p>
+
+  <div class="toolbar">
+    <button class="primary" id="printBtn" data-i18n="print">列印 / 儲存 PDF</button>
+    <button class="secondary" id="saveBtn" data-i18n="save">儲存到本機</button>
+    <button class="secondary" id="loadBtn" data-i18n="load">讀取資料</button>
+    <button class="danger" id="clearBtn" data-i18n="clear">清除所有資料</button>
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-top"><strong data-i18n="completeness">資料完整度</strong><strong id="percent">0%</strong></div>
+    <div class="progress"><span id="progressBar"></span></div>
+    <small data-i18n="auto">依已填寫欄位自動計算</small>
+  </div>
+
+  <form id="medicalForm">
+    <section>
+      <h2 data-i18n="personal">個人資料</h2>
+      <div class="grid">
+        <label><span data-i18n="name">姓名</span><input name="name"></label>
+        <label><span data-i18n="dob">出生日期</span><input type="date" name="dob"></label>
+        <label><span data-i18n="sex">生理性別</span><select name="sex"><option value=""></option><option>女</option><option>男</option><option>其他</option><option>不透露</option></select></label>
+        <label><span data-i18n="blood">血型</span><select name="blood"><option value=""></option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option><option>不清楚</option></select></label>
+        <label><span data-i18n="nationality">國籍 / 身分</span><input name="nationality"></label>
+        <label><span data-i18n="language">主要語言</span><input name="language"></label>
+        <label><span data-i18n="emergencyName">緊急聯絡人</span><input name="emergencyName"></label>
+        <label><span data-i18n="emergencyPhone">緊急聯絡電話</span><input name="emergencyPhone" type="tel"></label>
+        <label class="full"><span data-i18n="address">居住地 / 地址</span><textarea name="address"></textarea></label>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="history">病史與健康狀況</h2>
+      <div class="grid">
+        <label><span data-i18n="conditions">目前疾病 / 慢性病</span><textarea name="conditions"></textarea></label>
+        <label><span data-i18n="past">過去疾病史 / 住院史</span><textarea name="past"></textarea></label>
+        <label><span data-i18n="allergy">藥物 / 食物 / 其他過敏</span><textarea name="allergy"></textarea></label>
+        <label><span data-i18n="vaccines">疫苗紀錄</span><textarea name="vaccines"></textarea></label>
+        <label><span data-i18n="mental">重要心理健康 / 身心狀況</span><textarea name="mental"></textarea></label>
+        <label><span data-i18n="otherMedical">其他重要醫療資訊</span><textarea name="otherMedical"></textarea></label>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="family">家族史</h2>
+      <div class="grid">
+        <label><span data-i18n="heart">心臟 / 心血管疾病</span><textarea name="heart"></textarea></label>
+        <label><span data-i18n="cancer">癌症</span><textarea name="cancer"></textarea></label>
+        <label><span data-i18n="diabetes">糖尿病</span><textarea name="diabetes"></textarea></label>
+        <label><span data-i18n="genetic">遺傳疾病</span><textarea name="genetic"></textarea></label>
+        <label class="full"><span data-i18n="otherFamily">其他家族疾病 / 家族健康史</span><textarea name="otherFamily"></textarea></label>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="procedures">手術 / 醫療處置史</h2>
+      <div id="procedures" class="repeat-list"></div>
+      <button type="button" class="secondary add" id="addProcedure" data-i18n="addProcedure">＋ 新增手術紀錄</button>
+    </section>
+
+    <section>
+      <h2 data-i18n="medications">目前用藥</h2>
+      <div id="medications" class="repeat-list"></div>
+      <button type="button" class="secondary add" id="addMedication" data-i18n="addMedication">＋ 新增藥物</button>
+    </section>
+
+    <section>
+      <h2 data-i18n="lifestyle">生活與其他資訊</h2>
+      <div class="grid">
+        <label><span data-i18n="smoking">吸菸狀況</span><textarea name="smoking"></textarea></label>
+        <label><span data-i18n="alcohol">酒精使用狀況</span><textarea name="alcohol"></textarea></label>
+        <label><span data-i18n="occupation">職業</span><input name="occupation"></label>
+        <label><span data-i18n="exercise">運動 / 活動習慣</span><textarea name="exercise"></textarea></label>
+        <label><span data-i18n="diet">飲食 / 特殊飲食需求</span><textarea name="diet"></textarea></label>
+        <label><span data-i18n="other">其他：義肢、植入物、醫療器材、特殊需求等</span><textarea name="other"></textarea></label>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="contact">醫療聯絡資訊</h2>
+      <div class="grid">
+        <label><span data-i18n="doctor">主要醫師 / 醫療團隊</span><input name="doctor"></label>
+        <label><span data-i18n="clinic">醫院 / 診所</span><input name="clinic"></label>
+        <label><span data-i18n="medicalPhone">醫療聯絡電話</span><input name="medicalPhone" type="tel"></label>
+        <label><span data-i18n="insurance">保險資訊</span><textarea name="insurance"></textarea></label>
+        <label><span data-i18n="updated">最後更新日期</span><input type="date" name="updated"></label>
+      </div>
+    </section>
+  </form>
+
+  <div class="notice" data-i18n="notice">安全提醒：這是一個純前端靜態範例。資料只會留在你的瀏覽器（除非你自行加入後端服務），不應取代正式醫療紀錄。分享前請確認個人資料與醫療資訊的隱私安全。</div>
+  <footer>MyMed Card · Static HTML / CSS / JavaScript</footer>
+</div>
+
+<script>
+const form = document.getElementById('medicalForm');
+const STORAGE_KEY = 'mymed-card-data-v1';
+const procedures = document.getElementById('procedures');
+const medications = document.getElementById('medications');
+
+const i18n = {
+  zh:{title:'MyMed Card',subtitle:'我的隨身電子病歷',intro:'把重要的健康資訊整理在一個清楚、漂亮、可跨國使用的單頁檔案中。你可以自行填寫、列印或交給醫療人員查看。',
+    print:'列印 / 儲存 PDF',save:'儲存到本機',load:'讀取資料',clear:'清除所有資料',completeness:'資料完整度',auto:'依已填寫欄位自動計算',
+    personal:'個人資料',name:'姓名',dob:'出生日期',sex:'生理性別',blood:'血型',nationality:'國籍 / 身分',language:'主要語言',emergencyName:'緊急聯絡人',emergencyPhone:'緊急聯絡電話',address:'居住地 / 地址',
+    history:'病史與健康狀況',conditions:'目前疾病 / 慢性病',past:'過去疾病史 / 住院史',allergy:'藥物 / 食物 / 其他過敏',vaccines:'疫苗紀錄',mental:'重要心理健康 / 身心狀況',otherMedical:'其他重要醫療資訊',
+    family:'家族史',heart:'心臟 / 心血管疾病',cancer:'癌症',diabetes:'糖尿病',genetic:'遺傳疾病',otherFamily:'其他家族疾病 / 家族健康史',
+    procedures:'手術 / 醫療處置史',addProcedure:'＋ 新增手術紀錄',medications:'目前用藥',addMedication:'＋ 新增藥物',lifestyle:'生活與其他資訊',smoking:'吸菸狀況',alcohol:'酒精使用狀況',occupation:'職業',exercise:'運動 / 活動習慣',diet:'飲食 / 特殊飲食需求',other:'其他：義肢、植入物、醫療器材、特殊需求等',
+    contact:'醫療聯絡資訊',doctor:'主要醫師 / 醫療團隊',clinic:'醫院 / 診所',medicalPhone:'醫療聯絡電話',insurance:'保險資訊',updated:'最後更新日期',
+    notice:'安全提醒：這是一個純前端靜態範例。資料只會留在你的瀏覽器（除非你自行加入後端服務），不應取代正式醫療紀錄。分享前請確認個人資料與醫療資訊的隱私安全。',
+    procedureDate:'日期',procedureName:'手術 / 處置名稱',procedurePlace:'醫院 / 醫療機構',details:'備註',remove:'移除',medName:'藥物名稱',dose:'劑量',frequency:'頻率 / 用法'},
+  en:{title:'MyMed Card',subtitle:'My Personal Medical Record',intro:'Keep important health information in a clear, printable, internationally usable single-page record.',print:'Print / Save PDF',save:'Save Locally',load:'Load Data',clear:'Clear All',completeness:'Completeness',auto:'Calculated from completed fields',
+    personal:'Personal Information',name:'Name',dob:'Date of Birth',sex:'Sex',blood:'Blood Type',nationality:'Nationality / Status',language:'Primary Language',emergencyName:'Emergency Contact',emergencyPhone:'Emergency Phone',address:'Residence / Address',
+    history:'Medical History & Health',conditions:'Current Conditions / Chronic Illnesses',past:'Past Illnesses / Hospitalizations',allergy:'Medication / Food / Other Allergies',vaccines:'Vaccination Record',mental:'Important Mental / Overall Health Information',otherMedical:'Other Important Medical Information',
+    family:'Family History',heart:'Heart / Cardiovascular Disease',cancer:'Cancer',diabetes:'Diabetes',genetic:'Genetic Disorders',otherFamily:'Other Family Health History',
+    procedures:'Surgery / Medical Procedures',addProcedure:'+ Add Procedure',medications:'Current Medications',addMedication:'+ Add Medication',lifestyle:'Lifestyle & Other Information',smoking:'Smoking',alcohol:'Alcohol Use',occupation:'Occupation',exercise:'Exercise / Activity',diet:'Diet / Special Dietary Needs',other:'Other: Prostheses, Implants, Devices, Special Needs',
+    contact:'Medical Contacts',doctor:'Primary Doctor / Care Team',clinic:'Hospital / Clinic',medicalPhone:'Medical Contact Phone',insurance:'Insurance Information',updated:'Last Updated',
+    notice:'Safety note: This is a front-end static example. Data stays in your browser unless you add a backend service. It does not replace an official medical record. Check privacy and security before sharing.',
+    procedureDate:'Date',procedureName:'Procedure Name',procedurePlace:'Hospital / Facility',details:'Notes',remove:'Remove',medName:'Medication',dose:'Dose',frequency:'Frequency / Instructions'},
+  ko:{title:'MyMed Card',subtitle:'나의 개인 의료 기록',intro:'중요한 건강 정보를 명확하고 인쇄 가능한 한 페이지 기록으로 정리하세요.',print:'인쇄 / PDF 저장',save:'로컬에 저장',load:'데이터 불러오기',clear:'전체 삭제',completeness:'완성도',auto:'입력된 필드를 기준으로 자동 계산',personal:'개인 정보',name:'이름',dob:'생년월일',sex:'성별',blood:'혈액형',nationality:'국적 / 신분',language:'주요 언어',emergencyName:'긴급 연락처',emergencyPhone:'긴급 전화번호',address:'거주지 / 주소',history:'병력 및 건강 상태',conditions:'현재 질환 / 만성질환',past:'과거 질환 / 입원 이력',allergy:'약물 / 음식 / 기타 알레르기',vaccines:'예방접종 기록',mental:'중요 정신 / 전반적 건강 정보',otherMedical:'기타 중요한 의료 정보',family:'가족력',heart:'심장 / 심혈관 질환',cancer:'암',diabetes:'당뇨병',genetic:'유전 질환',otherFamily:'기타 가족 건강력',procedures:'수술 / 의료 처치',addProcedure:'+ 수술 기록 추가',medications:'현재 복용 약물',addMedication:'+ 약물 추가',lifestyle:'생활 및 기타 정보',smoking:'흡연',alcohol:'음주',occupation:'직업',exercise:'운동 / 활동 습관',diet:'식이 / 특별 식이 요구',other:'기타: 의지, 임플란트, 의료기기, 특별 요구',contact:'의료 연락처',doctor:'주치의 / 의료진',clinic:'병원 / 의원',medicalPhone:'의료 연락 전화',insurance:'보험 정보',updated:'마지막 업데이트',notice:'안전 안내: 본 예시는 프런트엔드 정적 페이지입니다. 데이터는 브라우저에만 저장되며 공식 의료 기록을 대체하지 않습니다. 공유 전 개인정보와 의료정보의 보안을 확인하세요.',procedureDate:'날짜',procedureName:'수술 / 처치명',procedurePlace:'병원 / 기관',details:'비고',remove:'삭제',medName:'약물명',dose:'용량',frequency:'복용법 / 빈도'},
+  ja:{title:'MyMed Card',subtitle:'私の携帯用電子カルテ',intro:'重要な健康情報を、見やすく印刷可能な1ページの記録にまとめます。',print:'印刷 / PDF保存',save:'ローカル保存',load:'データ読込',clear:'すべて削除',completeness:'入力率',auto:'入力済み項目から自動計算',personal:'個人情報',name:'氏名',dob:'生年月日',sex:'性別',blood:'血液型',nationality:'国籍 / 身分',language:'主な言語',emergencyName:'緊急連絡先',emergencyPhone:'緊急連絡電話',address:'居住地 / 住所',history:'病歴・健康状態',conditions:'現在の疾患 / 慢性疾患',past:'既往歴 / 入院歴',allergy:'薬物 / 食物 / その他のアレルギー',vaccines:'予防接種記録',mental:'重要な心身の健康情報',otherMedical:'その他の重要な医療情報',family:'家族歴',heart:'心臓 / 心血管疾患',cancer:'がん',diabetes:'糖尿病',genetic:'遺伝性疾患',otherFamily:'その他の家族歴',procedures:'手術 / 医療処置歴',addProcedure:'+ 手術記録を追加',medications:'現在の服薬',addMedication:'+ 薬を追加',lifestyle:'生活・その他の情報',smoking:'喫煙状況',alcohol:'飲酒状況',occupation:'職業',exercise:'運動 / 活動習慣',diet:'食事 / 特別な食事要件',other:'その他：義肢、インプラント、医療機器、特別な配慮',contact:'医療連絡先',doctor:'主治医 / 医療チーム',clinic:'病院 / クリニック',medicalPhone:'医療連絡電話',insurance:'保険情報',updated:'最終更新日',notice:'安全上の注意：これはフロントエンドの静的サンプルです。データはブラウザ内に保存され、正式な医療記録の代わりにはなりません。共有前に個人情報と医療情報の安全性を確認してください。',procedureDate:'日付',procedureName:'手術 / 処置名',procedurePlace:'病院 / 医療機関',details:'備考',remove:'削除',medName:'薬剤名',dose:'用量',frequency:'頻度 / 用法'},
+  vi:{title:'MyMed Card',subtitle:'Hồ sơ y tế cá nhân',intro:'Tổng hợp thông tin sức khỏe quan trọng thành một hồ sơ một trang rõ ràng và có thể in.',print:'In / Lưu PDF',save:'Lưu cục bộ',load:'Tải dữ liệu',clear:'Xóa tất cả',completeness:'Mức độ hoàn thiện',auto:'Tự động tính từ các trường đã điền',personal:'Thông tin cá nhân',name:'Họ tên',dob:'Ngày sinh',sex:'Giới tính',blood:'Nhóm máu',nationality:'Quốc tịch / Tình trạng',language:'Ngôn ngữ chính',emergencyName:'Người liên hệ khẩn cấp',emergencyPhone:'Điện thoại khẩn cấp',address:'Nơi ở / Địa chỉ',history:'Tiền sử & sức khỏe',conditions:'Bệnh hiện tại / Bệnh mạn tính',past:'Bệnh trước đây / Tiền sử nhập viện',allergy:'Dị ứng thuốc / thực phẩm / khác',vaccines:'Tiêm chủng',mental:'Thông tin sức khỏe tinh thần / tổng quát quan trọng',otherMedical:'Thông tin y tế quan trọng khác',family:'Tiền sử gia đình',heart:'Bệnh tim / tim mạch',cancer:'Ung thư',diabetes:'Tiểu đường',genetic:'Bệnh di truyền',otherFamily:'Tiền sử sức khỏe gia đình khác',procedures:'Phẫu thuật / can thiệp y tế',addProcedure:'+ Thêm phẫu thuật',medications:'Thuốc đang dùng',addMedication:'+ Thêm thuốc',lifestyle:'Lối sống & thông tin khác',smoking:'Hút thuốc',alcohol:'Sử dụng rượu',occupation:'Nghề nghiệp',exercise:'Tập luyện / hoạt động',diet:'Chế độ ăn / nhu cầu đặc biệt',other:'Khác: chân tay giả, cấy ghép, thiết bị y tế, nhu cầu đặc biệt',contact:'Liên hệ y tế',doctor:'Bác sĩ / đội ngũ y tế chính',clinic:'Bệnh viện / phòng khám',medicalPhone:'Điện thoại liên hệ y tế',insurance:'Thông tin bảo hiểm',updated:'Ngày cập nhật cuối',notice:'Lưu ý an toàn: Đây là ví dụ tĩnh chạy ở phía trình duyệt. Dữ liệu chỉ nằm trong trình duyệt và không thay thế hồ sơ y tế chính thức. Hãy kiểm tra quyền riêng tư trước khi chia sẻ.',procedureDate:'Ngày',procedureName:'Tên phẫu thuật / can thiệp',procedurePlace:'Bệnh viện / cơ sở',details:'Ghi chú',remove:'Xóa',medName:'Tên thuốc',dose:'Liều',frequency:'Tần suất / cách dùng'}
+};
+
+let lang='zh';
+const t=k=>i18n[lang][k]||i18n.zh[k]||k;
+
+function applyLanguage(){
+  document.documentElement.lang={zh:'zh-Hant',en:'en',ko:'ko',ja:'ja',vi:'vi'}[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+  document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));
+  renderDynamic();
+}
+function item(type, data={}){
+  const el=document.createElement('div'); el.className='repeat-item';
+  if(type==='procedure'){
+    el.innerHTML=`<div class="repeat-head"><strong>${t('procedureName')}</strong><button type="button" class="small-danger remove">${t('remove')}</button></div>
+      <div class="repeat-grid">
+      <label><span>${t('procedureDate')}</span><input type="date" data-key="date" value="${data.date||''}"></label>
+      <label><span>${t('procedureName')}</span><input data-key="name" value="${data.name||''}"></label>
+      <label><span>${t('procedurePlace')}</span><input data-key="place" value="${data.place||''}"></label>
+      </div><label><span>${t('details')}</span><textarea data-key="details">${data.details||''}</textarea></label>`;
+  } else {
+    el.innerHTML=`<div class="repeat-head"><strong>${t('medName')}</strong><button type="button" class="small-danger remove">${t('remove')}</button></div>
+      <div class="repeat-grid">
+      <label><span>${t('medName')}</span><input data-key="name" value="${data.name||''}"></label>
+      <label><span>${t('dose')}</span><input data-key="dose" value="${data.dose||''}"></label>
+      <label><span>${t('frequency')}</span><input data-key="frequency" value="${data.frequency||''}"></label>
+      </div>`;
+  }
+  el.querySelector('.remove').onclick=()=>{el.remove(); updateProgress()};
+  return el;
+}
+function renderDynamic(){
+  // Re-translate existing dynamic labels while preserving values.
+  [procedures,medications].forEach(container=>{
+    const type=container.id==='procedures'?'procedure':'medication';
+    [...container.children].forEach(old=>{
+      const data={}; old.querySelectorAll('[data-key]').forEach(x=>data[x.dataset.key]=x.value);
+      const fresh=item(type,data); container.replaceChild(fresh,old);
+    });
+  });
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;applyLanguage()});
+document.getElementById('addProcedure').onclick=()=>procedures.appendChild(item('procedure'));
+document.getElementById('addMedication').onclick=()=>medications.appendChild(item('medication'));
+
+function collect(){
+  const data={fields:{},procedures:[],medications:[]};
+  new FormData(form).forEach((v,k)=>data.fields[k]=v);
+  procedures.querySelectorAll('.repeat-item').forEach(el=>{const o={};el.querySelectorAll('[data-key]').forEach(x=>o[x.dataset.key]=x.value);data.procedures.push(o)});
+  medications.querySelectorAll('.repeat-item').forEach(el=>{const o={};el.querySelectorAll('[data-key]').forEach(x=>o[x.dataset.key]=x.value);data.medications.push(o)});
+  return data;
+}
+function fill(data){
+  Object.entries(data.fields||{}).forEach(([k,v])=>{const el=form.elements[k];if(el)el.value=v});
+  procedures.innerHTML=''; medications.innerHTML='';
+  (data.procedures||[]).forEach(x=>procedures.appendChild(item('procedure',x)));
+  (data.medications||[]).forEach(x=>medications.appendChild(item('medication',x)));
+  updateProgress();
+}
+function updateProgress(){
+  const els=[...form.querySelectorAll('input,select,textarea')];
+  const filled=els.filter(x=>x.value.trim()).length;
+  const pct=els.length?Math.round(filled/els.length*100):0;
+  document.getElementById('percent').textContent=pct+'%';
+  document.getElementById('progressBar').style.width=pct+'%';
+}
+form.addEventListener('input',updateProgress);
+
+document.getElementById('saveBtn').onclick=()=>{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(collect()));
+  alert(lang==='zh'?'已儲存到此瀏覽器。':'Saved to this browser.');
+};
+document.getElementById('loadBtn').onclick=()=>{
+  const raw=localStorage.getItem(STORAGE_KEY);
+  if(!raw){alert(lang==='zh'?'目前沒有已儲存的資料。':'No saved data found.');return}
+  try{fill(JSON.parse(raw));alert(lang==='zh'?'資料已讀取。':'Data loaded.')}catch(e){alert('Unable to load data.')}
+};
+document.getElementById('clearBtn').onclick=()=>{
+  if(confirm(lang==='zh'?'確定要清除所有資料嗎？':'Are you sure you want to clear all data?')){
+    form.reset();procedures.innerHTML='';medications.innerHTML='';localStorage.removeItem(STORAGE_KEY);updateProgress();
+  }
+};
+document.getElementById('printBtn').onclick=()=>window.print();
+applyLanguage(); updateProgress();
+</script>
+</body>
+</html>
